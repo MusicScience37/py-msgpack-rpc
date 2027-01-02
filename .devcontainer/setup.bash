@@ -1,10 +1,8 @@
 #!/bin/bash
 
-poetry config virtualenvs.in-project true
-poetry env use 3.13
-poetry install
+uv sync --locked --python 3.13
 
-poetry run pre-commit install
+uv run pre-commit install
 
 git config commit.template .gitmessage
 
