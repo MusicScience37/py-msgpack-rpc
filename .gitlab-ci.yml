@@ -7,50 +7,52 @@ include:
   - template: Dependency-Scanning.gitlab-ci.yml
   - template: Security/SAST.gitlab-ci.yml
 
-.poetry install:
+.uv-base:
   stage: test
   needs: []
   image: musicscience37/pipenv:resolute
   variables:
-    PYTHON_VERSION: "3.13"
+    UV_PYTHON: "3.13"
+    UV_CACHE_DIR: ${CI_PROJECT_DIR}/.uv-cache
+    UV_LINK_MODE: copy
   before_script:
-    - poetry config virtualenvs.in-project true
-    - poetry env use ${PYTHON_VERSION}
-    - poetry install
+    - uv sync --locked
+  after_script:
+    - uv cache prune --ci
   cache:
     key:
-      prefix: ${CI_JOB_NAME}-${PYTHON_VERSION}
+      prefix: uv-linux-${UV_PYTHON}
       files:
-        - poetry.lock
+        - uv.lock
     paths:
-      - .venv
+      - .uv-cache
   interruptible: true
 
 pre-commit:
-  extends: .poetry install
+  extends: .uv-base
   script:
-    - poetry run pre-commit run --all-files
+    - uv run pre-commit run --all-files
 
 python checks:
-  extends: .poetry install
+  extends: .uv-base
   script:
-    - poetry run pylint py_msgpack_rpc tests
-    - poetry run mypy py_msgpack_rpc tests
-    - poetry run flake8 py_msgpack_rpc tests
-    - poetry run pydocstyle py_msgpack_rpc tests
+    - uv run pylint py_msgpack_rpc tests
+    - uv run mypy py_msgpack_rpc tests
+    - uv run flake8 py_msgpack_rpc tests
+    - uv run pydocstyle py_msgpack_rpc tests
 
 tests:
-  extends: .poetry install
+  extends: .uv-base
   parallel:
     matrix:
-      - PYTHON_VERSION:
+      - UV_PYTHON:
           - "3.12"
           - "3.13"
   script:
-    - poetry run pytest --cov py_msgpack_rpc tests
-    - poetry run coverage report
-    - poetry run coverage xml
-    - poetry run coverage html
+    - uv run pytest --cov py_msgpack_rpc tests
+    - uv run coverage report
+    - uv run coverage xml
+    - uv run coverage html
     - curl -Os https://uploader.codecov.io/latest/linux/codecov
     - chmod +x codecov
     - ./codecov
@@ -86,18 +88,19 @@ spell check:
   interruptible: true
 
 publish-package:
-  extends: .poetry install
+  extends: .uv-base
   needs: []
   stage: deploy
   rules:
     - if: $CI_COMMIT_TAG =~ /^v/
+  variables:
+    UV_PUBLISH_TOKEN: ${PYPI_TOKEN}
   script:
-    - poetry build
-    - poetry config pypi-token.pypi ${PYPI_TOKEN}
-    - poetry publish
+    - uv build
+    - uv publish
 
 build document:
-  extends: .poetry install
+  extends: .uv-base
   stage: test
   needs: []
   rules:
@@ -108,8 +111,8 @@ build document:
       variables:
         PROJECT_VERSION: $CI_COMMIT_SHORT_SHA
   script:
-    - poetry run bash ./doc/update_apidoc.sh
-    - poetry run sphinx-build -b html -W -q -D release=$PROJECT_VERSION
+    - uv run bash ./doc/update_apidoc.sh
+    - uv run sphinx-build -b html -W -q -D release=$PROJECT_VERSION
       doc/source doc/build
   artifacts:
     paths:

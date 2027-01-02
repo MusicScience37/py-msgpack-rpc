@@ -21,8 +21,8 @@ RUN apt-get update && \
     chmod 0777 /root && \
     chmod -R 0777 /root/.pyenv
 
-# Prepare poetry for $USERNAME user.
+# Prepare uv for $USERNAME user.
 USER $USERNAME
 WORKDIR /home/$USERNAME
 ENV PATH="/home/$USERNAME/.local/bin:$PATH"
-RUN pipx install poetry
+RUN pipx install uv

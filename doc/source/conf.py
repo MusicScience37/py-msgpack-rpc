@@ -35,7 +35,7 @@ def read_version() -> str:
     root_dir = this_dir.parent.parent
     pyproject_toml_path = root_dir / "pyproject.toml"
     config = toml.load(str(pyproject_toml_path))
-    version = str(config["tool"]["poetry"]["version"])
+    version = str(config["project"]["version"])
     return version
 
 

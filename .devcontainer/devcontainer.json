@@ -1,6 +1,8 @@
 {
   "build": { "dockerfile": "Dockerfile" },
-  "containerEnv": { "SHELL": "/bin/bash" },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/py-msgpack-rpc,type=bind",
+  "workspaceFolder": "/workspaces/py-msgpack-rpc",
+  "containerEnv": { "SHELL": "/bin/bash", "UV_LINK_MODE": "copy" },
   "customizations": {
     "vscode": {
       "extensions": [
